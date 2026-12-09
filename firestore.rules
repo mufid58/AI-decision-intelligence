@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPeriod(p) {
+      return p is string && p.size() == 7 && p.matches('^\\d{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidDate(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'companyName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'companyName', 'email', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+        && data.email is string && data.email.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMonthlyRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'period', 'revenue', 'expenses', 'customers', 'productsSold', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'period', 'revenue', 'expenses', 'customers', 'productsSold', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidPeriod(data.period)
+        && (data.revenue is int || data.revenue is float) && data.revenue >= 0 && data.revenue <= 1000000000000
+        && (data.expenses is int || data.expenses is float) && data.expenses >= 0 && data.expenses <= 1000000000000
+        && (data.customers is int || data.customers is float) && data.customers >= 0 && data.customers <= 100000000
+        && (data.productsSold is int || data.productsSold is float) && data.productsSold >= 0 && data.productsSold <= 100000000
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSaleRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'period', 'productName', 'category', 'unitsSold', 'unitPrice', 'totalRevenue', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'period', 'productName', 'category', 'region', 'unitsSold', 'unitPrice', 'totalRevenue', 'createdAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidDate(data.date)
+        && isValidPeriod(data.period)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && (!('region' in data) || (data.region is string && data.region.size() >= 1 && data.region.size() <= 40))
+        && (data.unitsSold is int || data.unitsSold is float) && data.unitsSold >= 1 && data.unitsSold <= 10000000
+        && (data.unitPrice is int || data.unitPrice is float) && data.unitPrice >= 0 && data.unitPrice <= 1000000000
+        && (data.totalRevenue is int || data.totalRevenue is float) && data.totalRevenue >= 0 && data.totalRevenue <= 1000000000000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpenseRecord(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'period', 'category', 'description', 'amount', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'period', 'category', 'description', 'amount', 'createdAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidDate(data.date)
+        && isValidPeriod(data.period)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.description is string && data.description.size() <= 200
+        && (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 1000000000000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow read, write: if false;
+
+      // Private PII Profile (Split Collection Strategy)
+      match /private/profile {
+        allow get: if isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && isValidUserProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && isValidUserProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'email', 'updatedAt']);
+        allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+      }
+
+      // Monthly Business Records
+      match /monthlyRecords/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(recordId)
+          && isVerifiedOwner(userId)
+          && isValidMonthlyRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(recordId)
+          && isVerifiedOwner(userId)
+          && isValidMonthlyRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().period == existing().period
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['revenue', 'expenses', 'customers', 'productsSold', 'notes', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(recordId) && isVerifiedOwner(userId);
+      }
+
+      // Itemized Sale Transactions
+      match /sales/{saleId} {
+        allow get: if isValidId(userId) && isValidId(saleId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(saleId)
+          && isVerifiedOwner(userId)
+          && isValidSaleRecord(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(saleId)
+          && isVerifiedOwner(userId)
+          && isValidSaleRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'period', 'productName', 'category', 'region', 'unitsSold', 'unitPrice', 'totalRevenue']);
+        allow delete: if isValidId(userId) && isValidId(saleId) && isVerifiedOwner(userId);
+      }
+
+      // Categorized Expense Entries
+      match /expenses/{expenseId} {
+        allow get: if isValidId(userId) && isValidId(expenseId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(expenseId)
+          && isVerifiedOwner(userId)
+          && isValidExpenseRecord(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(expenseId)
+          && isVerifiedOwner(userId)
+          && isValidExpenseRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'period', 'category', 'description', 'amount']);
+        allow delete: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

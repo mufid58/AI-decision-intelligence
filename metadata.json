@@ -1,0 +1,6 @@
+{
+  "name": "NexusIntelligence",
+  "description": "Executive BI Dashboard & AI-Powered Business Decision Platform with OLS regression forecasting, interactive What-If scenario simulation, and structured business data ingestion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private organization profile for an authenticated BI workspace owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Organization or business name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email address.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "companyName", "email", "createdAt", "updatedAt"]
+    },
+    "MonthlyRecord": {
+      "title": "MonthlyRecord",
+      "description": "Aggregated monthly financial and operational performance record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "period": {
+          "type": "string",
+          "description": "Fiscal period formatted as YYYY-MM.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "revenue": {
+          "type": "number",
+          "description": "Total monthly revenue in INR."
+        },
+        "expenses": {
+          "type": "number",
+          "description": "Total monthly operating expenses in INR."
+        },
+        "customers": {
+          "type": "number",
+          "description": "Active customer accounts in the period."
+        },
+        "productsSold": {
+          "type": "number",
+          "description": "Total units fulfilled in the period."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional operational or executive notes for the period.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "period", "revenue", "expenses", "customers", "productsSold", "notes", "createdAt", "updatedAt"]
+    },
+    "SaleRecord": {
+      "title": "SaleRecord",
+      "description": "Itemized product sale transaction.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Transaction date formatted as YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+        },
+        "period": {
+          "type": "string",
+          "description": "Fiscal period derived from date (YYYY-MM).",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Name of product or service sold.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Product category.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "region": {
+          "type": "string",
+          "description": "Geographic sales region (North, East, South, West).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "unitsSold": {
+          "type": "number",
+          "description": "Quantity of units sold."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Price per unit in INR."
+        },
+        "totalRevenue": {
+          "type": "number",
+          "description": "Computed total transaction revenue in INR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        }
+      },
+      "required": ["ownerId", "date", "period", "productName", "category", "unitsSold", "unitPrice", "totalRevenue", "createdAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Categorized operating expense entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Expense date formatted as YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+        },
+        "period": {
+          "type": "string",
+          "description": "Fiscal period formatted as YYYY-MM.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "category": {
+          "type": "string",
+          "description": "Operating cost category.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "description": "Expense description.",
+          "maxLength": 200
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expense amount in INR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        }
+      },
+      "required": ["ownerId", "date", "period", "category", "description", "amount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated private profile and organization metadata."
+    },
+    "/users/{userId}/monthlyRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/MonthlyRecord" },
+      "description": "Owner-scoped monthly business performance summaries."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/SaleRecord" },
+      "description": "Owner-scoped itemized product sale transactions."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Owner-scoped categorized operating expense entries."
+    }
+  }
+}
